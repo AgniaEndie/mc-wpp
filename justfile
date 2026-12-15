@@ -65,34 +65,47 @@ cp-to src dst:
 cp-from src dst:
     docker cp "$(docker compose ps -q {{service}}):{{src}}" "{{dst}}"
 
-# Скачать Liberica JRE 21 Full (с JavaFX) для Win/Linux/macOS и прописать в LaunchServer.json
+# Скачать Azul Zulu JRE 21 + JavaFX для Win/Linux/macOS и прописать в LaunchServer.json
 setup-java:
     #!/usr/bin/env bash
     set -euo pipefail
     mkdir -p /mc/mc-wpp/launcher/updates
     cd /mc/mc-wpp/launcher/updates
 
-    VER="21.0.13.1+5"
-    HOST="download.bell-sw.com"
-    BASE="https://${HOST}/java/${VER}/bellsoft-jre${VER}"
+    HOST="api.azul.com"
+    API_URL="https://${HOST}/metadata/v1/zulu/packages"
 
-    # Windows x64
-    rm -rf java-win-x64 && mkdir -p java-win-x64
-    curl -fL -A "Mozilla/5.0" "${BASE}-windows-amd64-full.zip" -o win.zip
-    unzip -q win.zip -d tmp_win && mv tmp_win/*/* java-win-x64/ && rm -rf tmp_win win.zip
+    fetch_zulu() {
+        local os=$1 arch=$2 dir=$3 ext=$4
+        echo "[INFO] Fetching Zulu JRE 21 FX for $dir ($os/$arch)..."
+        rm -rf "$dir" && mkdir -p "$dir"
+        
+        URL=$(curl -sGL "$API_URL" \
+            --data-urlencode "java_version=21" \
+            --data-urlencode "os=${os}" \
+            --data-urlencode "arch=${arch}" \
+            --data-urlencode "archive_type=${ext}" \
+            --data-urlencode "java_package_type=jre" \
+            --data-urlencode "javafx_bundled=true" \
+            --data-urlencode "release_status=ga" \
+            --data-urlencode "availability_types=CA" \
+            --data-urlencode "latest=true" \
+            | jq -r '.[0].download_url')
 
-    # Linux x64
-    rm -rf java-linux-x64 && mkdir -p java-linux-x64
-    curl -fL -A "Mozilla/5.0" "${BASE}-linux-amd64-full.tar.gz" -o lin.tar.gz
-    tar -xzf lin.tar.gz -C java-linux-x64 --strip-components=1 && rm -f lin.tar.gz
+        echo "[INFO] Downloading: $URL"
+        curl -fL "$URL" -o "zulu.${ext}"
 
-    # macOS ARM64
-    rm -rf java-macos-arm64 && mkdir -p java-macos-arm64
-    curl -fL -A "Mozilla/5.0" "${BASE}-macos-aarch64-full.zip" -o mac.zip
-    unzip -q mac.zip -d tmp_mac && mv tmp_mac/*/* java-macos-arm64/ && rm -rf tmp_mac mac.zip
+        if [ "$ext" = "zip" ]; then
+            unzip -q "zulu.zip" -d tmp_z && mv tmp_z/*/* "$dir/" && rm -rf tmp_z "zulu.zip"
+        else
+            tar -xzf "zulu.tar.gz" -C "$dir" --strip-components=1 && rm -f "zulu.tar.gz"
+        fi
+    }
 
+    fetch_zulu "windows" "x64" "java-win-x64" "zip"
+    fetch_zulu "linux" "x64" "java-linux-x64" "tar.gz"
+    fetch_zulu "macos" "aarch64" "java-macos-arm64" "tar.gz"
 
-    # Обновляем LaunchServer.json через jq
     CFG="/mc/mc-wpp/launcher/LaunchServer.json"
     jq '.launcher.customJavaDownload = {
           "windows-x86-64": "java-win-x64",

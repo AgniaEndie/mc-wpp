@@ -1,5 +1,5 @@
 service := "gravitlauncher"
-workdir := "/app"
+workdir := "/app/data"
 datadir := "/app/data"
 socket  := "control-file"
 

@@ -78,18 +78,19 @@ setup-java:
 
     # Windows x64
     rm -rf java-win-x64 && mkdir -p java-win-x64
-    curl -fL "${BASE}-windows-amd64-full.zip" -o win.zip
+    curl -fL -A "Mozilla/5.0" "${BASE}-windows-amd64-full.zip" -o win.zip
     unzip -q win.zip -d tmp_win && mv tmp_win/*/* java-win-x64/ && rm -rf tmp_win win.zip
 
     # Linux x64
     rm -rf java-linux-x64 && mkdir -p java-linux-x64
-    curl -fL "${BASE}-linux-amd64-full.tar.gz" -o lin.tar.gz
+    curl -fL -A "Mozilla/5.0" "${BASE}-linux-amd64-full.tar.gz" -o lin.tar.gz
     tar -xzf lin.tar.gz -C java-linux-x64 --strip-components=1 && rm -f lin.tar.gz
 
     # macOS ARM64
     rm -rf java-macos-arm64 && mkdir -p java-macos-arm64
-    curl -fL "${BASE}-macos-aarch64-full.zip" -o mac.zip
+    curl -fL -A "Mozilla/5.0" "${BASE}-macos-aarch64-full.zip" -o mac.zip
     unzip -q mac.zip -d tmp_mac && mv tmp_mac/*/* java-macos-arm64/ && rm -rf tmp_mac mac.zip
+
 
     # Обновляем LaunchServer.json через jq
     CFG="/mc/mc-wpp/launcher/LaunchServer.json"

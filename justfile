@@ -64,3 +64,49 @@ cp-to src dst:
 # Скопировать файл из контейнера на хост
 cp-from src dst:
     docker cp "$(docker compose ps -q {{service}}):{{src}}" "{{dst}}"
+
+# Скачать Liberica JRE 21 Full (с JavaFX) для Win/Linux/macOS и прописать в LaunchServer.json
+setup-java:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mkdir -p /mc/mc-wpp/launcher/updates
+    cd /mc/mc-wpp/launcher/updates
+
+    fetch_jre() {
+        local os=$1 arch=$2 dir=$3 ext=$4
+        echo "[INFO] Downloading $dir ($os/$arch)..."
+        rm -rf "$dir" && mkdir -p "$dir"
+        URL=$(curl -sL "https://bell-sw.com{os}&arch=${arch}&package-type=jre&bundle-type=full&output=text&fields=downloadUrl" | head -n 1)
+        curl -fL "$URL" -o "jre.${ext}"
+        if [ "$ext" = "zip" ]; then
+            python3 -c "import zipfile, os; z=zipfile.ZipFile('jre.zip'); top=z.namelist()[0].split('/')[0]; z.extractall('.'); os.rename(top, '$dir')"
+        else
+            tar -xzf "jre.${ext}" -C "$dir" --strip-components=1
+        fi
+        rm -f "jre.${ext}"
+    }
+
+    fetch_jre "windows" "x86" "java-win-x64" "zip"
+    fetch_jre "linux" "x86" "java-linux-x64" "tar.gz"
+    fetch_jre "macos" "arm" "java-macos-arm64" "tar.gz"
+
+    python3 -c '
+    import json
+    p = "/mc/mc-wpp/launcher/LaunchServer.json"
+    with open(p, "r", encoding="utf-8") as f:
+        d = json.load(f)
+    d["launcher"]["customJavaDownload"] = {
+        "windows-x86-64": "java-win-x64",
+        "linux-x86-64": "java-linux-x64",
+        "macos-aarch64": "java-macos-arm64"
+    }
+    d["launcher"]["forceUseCustomJava"] = True
+    d["launcher"]["api"]["microsoft"]["enabled"] = True
+    with open(p, "w", encoding="utf-8") as f:
+        json.dump(d, f, indent=2, ensure_ascii=False)
+    '
+
+    cd /mc/mc-wpp
+    just restart
+    sleep 4
+    just control "build"

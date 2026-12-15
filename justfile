@@ -76,7 +76,7 @@ setup-java:
         local os=$1 arch=$2 dir=$3 ext=$4
         echo "[INFO] Downloading $dir ($os/$arch)..."
         rm -rf "$dir" && mkdir -p "$dir"
-        URL=$(curl -sL "https://bell-sw.com{os}&arch=${arch}&package-type=jre&bundle-type=full&output=text&fields=downloadUrl" | head -n 1)
+        URL=$(curl -sL "https://download.bell-sw.com{os}&arch=${arch}&package-type=jre&bundle-type=full&output=text&fields=downloadUrl" | head -n 1)
         curl -fL "$URL" -o "jre.${ext}"
         if [ "$ext" = "zip" ]; then
             python3 -c "import zipfile, os; z=zipfile.ZipFile('jre.zip'); top=z.namelist()[0].split('/')[0]; z.extractall('.'); os.rename(top, '$dir')"

@@ -119,3 +119,5 @@ setup-java:
     just restart
     sleep 4
     just control "build"
+sync:
+    just control "config profileprovider sync"
